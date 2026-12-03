@@ -52,6 +52,8 @@ const resume = args.includes("--resume");
 const baselineRepeats = Number(value("--baseline-repeats", "1"));
 if (![1, 3].includes(baselineRepeats)) throw new Error("Baseline repeats must be 1 or 3.");
 const scoringOnly = args.includes("--scoring-only");
+const lunaOnly = args.includes("--luna-only");
+if (scoringOnly && lunaOnly) throw new Error("Choose scoring-only or Luna-only.");
 const compareSampling = args.includes("--compare-sampling");
 const compareCraft = args.includes("--compare-craft");
 const compareTerra = args.includes("--compare-terra");
@@ -60,12 +62,15 @@ if ([compareSampling, compareCraft, compareTerra].filter(Boolean).length > 1)
 const lunaSampling: "provider-default" | "zero" = args.includes("--provider-default")
   ? "provider-default"
   : "zero";
-const summaryModels = scoringOnly
-  ? ["gpt-4o-mini-2024-07-18"]
-  : ["gpt-4o-mini-2024-07-18", "gpt-6-luna"];
+const summaryModels = lunaOnly
+  ? ["gpt-6-luna"]
+  : scoringOnly
+    ? ["gpt-4o-mini-2024-07-18"]
+    : ["gpt-4o-mini-2024-07-18", "gpt-6-luna"];
 const design = {
   baselineRepeats,
   scoringOnly,
+  lunaOnly,
   lunaRepeats: 3,
   compareSampling,
   lunaSampling,
@@ -143,6 +148,7 @@ if (run && resume) {
     JSON.stringify({
       baselineRepeats: previous.design?.baselineRepeats ?? 1,
       scoringOnly: previous.design?.scoringOnly ?? false,
+      lunaOnly: previous.design?.lunaOnly ?? false,
       lunaRepeats: 3,
       compareSampling: previous.design?.compareSampling ?? false,
       lunaSampling: previous.design?.lunaSampling ?? "provider-default",
@@ -181,6 +187,7 @@ const safeFailure = (error: unknown) => {
           "providerCode",
           "providerParam",
           "providerFailureKind",
+          "failureKind",
           "requestId",
         ].includes(key),
       ),
