@@ -97,7 +97,11 @@ describe("LLM provider abstraction", () => {
     expect(requestBody).not.toHaveProperty("seed");
   });
 
-  it("uses reasoning effort and omits temperature for reasoning-model requests", async () => {
+  it.each([
+    { model: "gpt-5.6-terra", reasoningEffort: "none" as const, expectedEffort: "none" },
+    { model: "gpt-6-luna", expectedEffort: "none" },
+    { model: "gpt-6-luna", reasoningEffort: "low" as const, expectedEffort: "low" },
+  ])("uses supported reasoning parameters for $model ($expectedEffort)", async (settings) => {
     let requestBody: Record<string, unknown> = {};
     const provider = new OpenAiProvider({
       apiKey: "test-key",
@@ -124,13 +128,13 @@ describe("LLM provider abstraction", () => {
 
     await provider.generateStructured({
       ...request,
-      model: "gpt-5.6-terra",
-      reasoningEffort: "none",
+      model: settings.model,
+      ...(settings.reasoningEffort ? { reasoningEffort: settings.reasoningEffort } : {}),
     });
 
     expect(requestBody).toMatchObject({
-      model: "gpt-5.6-terra",
-      reasoning: { effort: "none" },
+      model: settings.model,
+      reasoning: { effort: settings.expectedEffort },
       store: false,
     });
     expect(requestBody).not.toHaveProperty("temperature");
