@@ -16,8 +16,8 @@ export class AnonymousQuotas {
   ) {
     this.config = {
       completedWindowMs: config.completedWindowMs ?? 90 * 24 * 60 * 60_000,
-      maximumCompletedPerSession: config.maximumCompletedPerSession ?? 1,
-      maximumCompletedPerIp: config.maximumCompletedPerIp ?? 1,
+      maximumCompletedPerSession: config.maximumCompletedPerSession ?? 5,
+      maximumCompletedPerIp: config.maximumCompletedPerIp ?? 5,
       concurrencyTtlMs: config.concurrencyTtlMs ?? 15 * 60_000,
     };
   }

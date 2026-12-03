@@ -21,12 +21,29 @@ describe("anonymous rate limits and quotas", () => {
 
   it("allows shared IP users only up to the configured completed quota", async () => {
     const store = new MemoryAbuseStore();
-    const quotas = new AnonymousQuotas(store);
+    const quotas = new AnonymousQuotas(store, { maximumCompletedPerIp: 1 });
     await quotas.recordCompleted("session-a", "shared-ip");
     await expect(quotas.assertCompletedQuota("session-b", "shared-ip")).rejects.toBeInstanceOf(
       RateLimitError,
     );
   });
+
+  it.each(["session", "IP"])(
+    "allows five completed analyses per %s and resets after 90 days",
+    async (scope) => {
+      let now = 1_000;
+      const quotas = new AnonymousQuotas(new MemoryAbuseStore(() => now));
+      const session = scope === "session" ? "session-a" : "session-b";
+      const ip = scope === "IP" ? "shared-ip" : "different-ip";
+      for (let completed = 0; completed < 5; completed += 1) {
+        await expect(quotas.assertCompletedQuota(session, ip)).resolves.toBeUndefined();
+        await quotas.recordCompleted("session-a", "shared-ip");
+      }
+      await expect(quotas.assertCompletedQuota(session, ip)).rejects.toBeInstanceOf(RateLimitError);
+      now += 90 * 24 * 60 * 60_000 + 1;
+      await expect(quotas.assertCompletedQuota(session, ip)).resolves.toBeUndefined();
+    },
+  );
 
   it("atomically enforces session and IP concurrency", async () => {
     const quotas = new AnonymousQuotas(new MemoryAbuseStore());
