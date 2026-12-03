@@ -137,7 +137,11 @@ describe("LLM provider abstraction", () => {
       reasoning: { effort: settings.expectedEffort },
       store: false,
     });
-    expect(requestBody).not.toHaveProperty("temperature");
+    if (settings.model === "gpt-6-luna" && settings.expectedEffort === "none") {
+      expect(requestBody).toHaveProperty("temperature", 0);
+    } else {
+      expect(requestBody).not.toHaveProperty("temperature");
+    }
     expect(requestBody).not.toHaveProperty("seed");
   });
 

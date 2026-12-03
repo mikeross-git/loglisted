@@ -102,8 +102,8 @@ export class OpenAiProvider implements LlmProvider {
     request: StructuredOutputRequest<T>,
   ): Promise<StructuredOutputResponse<T>> {
     const started = performance.now();
-    // Luna does not accept temperature. Summary calls do not set reasoning effort,
-    // so explicitly disable reasoning unless the caller requests another level.
+    // Explicitly disable Luna reasoning for summary calls unless overridden.
+    // Luna accepts temperature with effort "none", unlike some other reasoning models.
     const reasoningEffort =
       request.reasoningEffort ?? (request.model === "gpt-6-luna" ? "none" : undefined);
     if (this.dryRun) {
@@ -140,7 +140,12 @@ export class OpenAiProvider implements LlmProvider {
             instructions: request.systemPrompt,
             input: JSON.stringify(request.userPayload),
             ...(reasoningEffort
-              ? { reasoning: { effort: reasoningEffort } }
+              ? {
+                  reasoning: { effort: reasoningEffort },
+                  ...(request.model === "gpt-6-luna" && reasoningEffort === "none"
+                    ? { temperature: request.temperature }
+                    : {}),
+                }
               : { temperature: request.temperature }),
             max_output_tokens: request.maximumOutputTokens,
             store: false,
