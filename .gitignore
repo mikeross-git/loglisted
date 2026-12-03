@@ -8,4 +8,5 @@ coverage/
 !.env.staging.example
 !.env.canary.example
 .DS_Store
+.local-evaluations/
 *.log
